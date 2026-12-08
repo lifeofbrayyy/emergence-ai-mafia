@@ -221,3 +221,19 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Emergence - API credentials
+.env.*
+!.env.example
+
+# Emergence - Generated simulation data
+/runs/
+/results/
+/logs/
+
+# Frontend dependencies
+node_modules/
+
+# Operating system files
+.DS_Store
+Thumbs.db
