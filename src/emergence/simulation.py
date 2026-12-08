@@ -8,6 +8,7 @@ from emergence.engine.game import GameEngine
 from emergence.engine.models import GameResult, Phase, Role
 from emergence.engine.night import NightAction
 from emergence.engine.voting import Vote
+from emergence.journal import Journal
 
 NAMES = ("Alice", "Victor", "Oliver", "Maya", "Henry", "Clara", "Felix", "Iris")
 TRAITS = (
@@ -76,10 +77,12 @@ def build_game(config: GameConfig, seed: int) -> GameEngine:
     return GameEngine(config=config, names=names, personalities=traits, seed=seed)
 
 
-def run_game(config: GameConfig, seed: int) -> Report:
+def run_game(config: GameConfig, seed: int, *, journal: Journal | None = None) -> Report:
     game = build_game(config, seed)
     state = game.state
     players = state.players
+    if journal is not None:
+        journal.start(state)
     team = frozenset(p.player_id for p in state.living_mafia)
     bots = {
         pid: Bot(
@@ -108,6 +111,8 @@ def run_game(config: GameConfig, seed: int) -> Report:
             raise RuntimeError(f"Expected daytime discussion, got {state.phase}")
         lines.append(f"\nDAY {state.cycle} | {len(living())} alive")
         # Scripted baseline passes on discussion. Collect the entire ballot first.
+        if journal is not None:
+            journal.day(state.cycle)
         game.start_day_vote()
         for _round in range(2):
             eligible = state.runoff_candidates
@@ -116,6 +121,8 @@ def run_game(config: GameConfig, seed: int) -> Report:
                 lines.append("Runoff | " + ", ".join(players[p].name for p in candidates))
             votes = [bots[p].vote(candidates) for p in living()]
             ballot = game.resolve_day_vote(votes)
+            if journal is not None:
+                journal.ballot(state, ballot)
             for vote in sorted(ballot.votes, key=lambda v: players[v.voter_id].name):
                 target = players[vote.target_id].name if vote.target_id is not None else "abstain"
                 lines.append(f"  {players[vote.voter_id].name} -> {target}")
@@ -133,6 +140,8 @@ def run_game(config: GameConfig, seed: int) -> Report:
             if action is not None:
                 actions.append(action)
         night = game.resolve_night(actions)
+        if journal is not None:
+            journal.night(state, actions, night)
         for action in actions:
             bot = bots[action.actor_id]
             if bot.role == Role.DOCTOR:
@@ -147,4 +156,6 @@ def run_game(config: GameConfig, seed: int) -> Report:
         raise RuntimeError(f"Seed {seed} exceeded the cycle limit without a result.")
     lines.append(f"\nGAME OVER | {state.result.value} | Cycle {state.cycle}")
     lines.append("Survivors | " + ", ".join(players[p].name for p in living()))
+    if journal is not None:
+        journal.finish(state)
     return Report(seed, state.result, state.cycle, tuple(lines))
