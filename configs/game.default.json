@@ -1,0 +1,10 @@
+{
+    "mafia": 2,
+    "detectives": 1,
+    "doctors": 1,
+    "villagers": 4,
+    "max_cycles": 10,
+    "reveal_roles": true,
+    "allow_self_protection": true,
+    "allow_repeat_protection": false
+}
