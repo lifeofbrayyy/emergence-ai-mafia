@@ -10,8 +10,17 @@ from emergence.engine.voting import Vote
 def build_demo() -> GameEngine:
     return GameEngine(
         config=GameConfig.from_file(Path("configs/game.default.json")),
-        names="Alice Victor Oliver Maya Henry Clara Felix Iris".split(),
-        personalities="trusting charismatic empathetic analytical manipulative aggressive paranoid reserved".split(),
+        names=["Alice", "Victor", "Oliver", "Maya", "Henry", "Clara", "Felix", "Iris"],
+        personalities=[
+            "trusting",
+            "charismatic",
+            "empathetic",
+            "analytical",
+            "manipulative",
+            "aggressive",
+            "paranoid",
+            "reserved",
+        ],
         seed=42,
     )
 
