@@ -1,7 +1,8 @@
 import random
 
 from emergence.config import GameConfig
-from emergence.engine.models import GameState, Phase, PlayerState, Role
+from emergence.engine.models import GameResult, GameState, Phase, PlayerState, Role
+from emergence.engine.rules import determine_winner
 
 
 class GameEngine:
@@ -62,3 +63,35 @@ class GameEngine:
             players=players,
             phase=Phase.DAY_DISCUSSION,
         )
+
+    def eliminate_player(self, player_id: str) -> None:
+        """Eliminate a living player and evaluate victory conditions."""
+
+        if self.state.is_finished:
+            raise ValueError("The game has already ended.")
+
+        if player_id not in self.state.players:
+            raise ValueError(f"Unknown player: {player_id}")
+
+        player = self.state.players[player_id]
+
+        if not player.alive:
+            raise ValueError(f"{player.name} has already been eliminated.")
+
+        player.alive = False
+
+        self._check_victory()
+
+    def _check_victory(self) -> None:
+        """Check whether the game should end."""
+
+        result = determine_winner(self.state)
+
+        if result is not None:
+            self._end_game(result)
+
+    def _end_game(self, result: GameResult) -> None:
+        """Transition the game into its terminal state."""
+
+        self.state.result = result
+        self.state.phase = Phase.FINISHED

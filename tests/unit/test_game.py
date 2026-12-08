@@ -6,7 +6,6 @@ from emergence.config import GameConfig
 from emergence.engine.game import GameEngine
 from emergence.engine.models import Phase, Role
 
-
 NAMES = [
     "Alice",
     "Victor",
