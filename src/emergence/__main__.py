@@ -8,13 +8,25 @@ def main() -> None:
     config = GameConfig.from_file(Path("configs/game.default.json"))
 
     names = [
-        "Alice", "Victor", "Oliver", "Maya",
-        "Henry", "Clara", "Felix", "Iris",
+        "Alice",
+        "Victor",
+        "Oliver",
+        "Maya",
+        "Henry",
+        "Clara",
+        "Felix",
+        "Iris",
     ]
 
     personalities = [
-        "analytical", "manipulative", "charismatic", "aggressive",
-        "paranoid", "trusting", "reserved", "empathetic",
+        "analytical",
+        "manipulative",
+        "charismatic",
+        "aggressive",
+        "paranoid",
+        "trusting",
+        "reserved",
+        "empathetic",
     ]
 
     game = GameEngine(config, names, personalities, seed=42)
@@ -25,11 +37,7 @@ def main() -> None:
     print("-" * 48)
 
     for player in game.state.players.values():
-        print(
-            f"{player.name:<14}"
-            f"{player.role.value:<16}"
-            f"{player.personality_id}"
-        )
+        print(f"{player.name:<14}{player.role.value:<16}{player.personality_id}")
 
     print("=" * 48)
     print(f"Living Town:  {len(game.state.living_town)}")

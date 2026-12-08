@@ -31,6 +31,4 @@ class GameConfig(BaseModel):
 
     @classmethod
     def from_file(cls, path: Path) -> "GameConfig":
-        return cls.model_validate_json(
-            path.read_text(encoding="utf-8-sig")
-        )
+        return cls.model_validate_json(path.read_text(encoding="utf-8-sig"))

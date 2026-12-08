@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 from enum import Enum
 
@@ -60,27 +59,15 @@ class GameState:
 
     @property
     def living_players(self) -> list[PlayerState]:
-        return [
-            player
-            for player in self.players.values()
-            if player.alive
-        ]
+        return [player for player in self.players.values() if player.alive]
 
     @property
     def living_mafia(self) -> list[PlayerState]:
-        return [
-            player
-            for player in self.living_players
-            if player.faction == Faction.MAFIA
-        ]
+        return [player for player in self.living_players if player.faction == Faction.MAFIA]
 
     @property
     def living_town(self) -> list[PlayerState]:
-        return [
-            player
-            for player in self.living_players
-            if player.faction == Faction.TOWN
-        ]
+        return [player for player in self.living_players if player.faction == Faction.TOWN]
 
     @property
     def is_finished(self) -> bool:
