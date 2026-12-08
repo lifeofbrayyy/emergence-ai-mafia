@@ -72,3 +72,5 @@ class GameState:
     @property
     def is_finished(self) -> bool:
         return self.result is not None
+
+    runoff_candidates: tuple[str, ...] = ()

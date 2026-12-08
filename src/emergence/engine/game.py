@@ -3,6 +3,7 @@ import random
 from emergence.config import GameConfig
 from emergence.engine.models import GameResult, GameState, Phase, PlayerState, Role
 from emergence.engine.rules import determine_winner
+from emergence.engine.voting import Vote, VoteResult, tally
 
 
 class GameEngine:
@@ -95,3 +96,25 @@ class GameEngine:
 
         self.state.result = result
         self.state.phase = Phase.FINISHED
+
+    def start_day_vote(self) -> None:
+        if self.state.phase != Phase.DAY_DISCUSSION or self.state.is_finished:
+            raise ValueError("Voting must start during daytime discussion.")
+        self.state.runoff_candidates = ()
+        self.state.phase = Phase.DAY_VOTING
+
+    def resolve_day_vote(self, votes: list[Vote]) -> VoteResult:
+        """Validate the whole round before applying any changes."""
+        if self.state.phase != Phase.DAY_VOTING or self.state.is_finished:
+            raise ValueError("No daytime vote is open.")
+        result = tally(
+            votes,
+            frozenset(p.player_id for p in self.state.living_players),
+            self.state.runoff_candidates,
+        )
+        if result.eliminated_id is not None:
+            self.eliminate_player(result.eliminated_id)
+        self.state.runoff_candidates = result.runoff_candidates
+        if not result.runoff_candidates and not self.state.is_finished:
+            self.state.phase = Phase.NIGHT_DISCUSSION
+        return result
