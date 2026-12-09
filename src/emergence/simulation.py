@@ -1,5 +1,6 @@
 """Bounded offline games. The engine remains responsible for all rule decisions."""
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from random import Random
 
@@ -9,6 +10,7 @@ from emergence.engine.models import GameResult, Phase, Role
 from emergence.engine.night import NightAction
 from emergence.engine.voting import Vote
 from emergence.journal import Journal
+from emergence.perspectives import Memories, Observation
 
 NAMES = ("Alice", "Victor", "Oliver", "Maya", "Henry", "Clara", "Felix", "Iris")
 TRAITS = (
@@ -77,22 +79,35 @@ def build_game(config: GameConfig, seed: int) -> GameEngine:
     return GameEngine(config=config, names=names, personalities=traits, seed=seed)
 
 
-def run_game(config: GameConfig, seed: int, *, journal: Journal | None = None) -> Report:
+def run_game(
+    config: GameConfig,
+    seed: int,
+    *,
+    journal: Journal | None = None,
+    observe: Callable[[Observation], None] | None = None,
+) -> Report:
     game = build_game(config, seed)
     state = game.state
     players = state.players
     if journal is not None:
         journal.start(state)
-    team = frozenset(p.player_id for p in state.living_mafia)
-    bots = {
-        pid: Bot(
-            pid,
-            player.role,
-            Random(f"bot/{seed}/{player.name}"),
-            team if pid in team else frozenset(),
+    memory = Memories(state, config)
+    streams = {p: Random(f"bot/{seed}/{player.name}") for p, player in players.items()}
+
+    def decision(actor: str) -> tuple[Observation, Bot]:
+        view = memory.view(actor)
+        if observe is not None:
+            observe(view)
+        policy = Bot(
+            actor,
+            view.role,
+            streams[actor],
+            frozenset(view.teammates),
+            dict(view.investigations),
+            view.previous_guard,
         )
-        for pid, player in players.items()
-    }
+        return view, policy
+
     lines = [f"Game seed {seed}", "Players | " + ", ".join(p.name for p in players.values())]
 
     def living() -> list[str]:
@@ -119,8 +134,12 @@ def run_game(config: GameConfig, seed: int, *, journal: Journal | None = None) -
             candidates = [p for p in living() if not eligible or p in eligible]
             if eligible:
                 lines.append("Runoff | " + ", ".join(players[p].name for p in candidates))
-            votes = [bots[p].vote(candidates) for p in living()]
+            votes: list[Vote] = []
+            for voter in living():
+                snapshot, policy = decision(voter)
+                votes.append(policy.vote(list(snapshot.targets)))
             ballot = game.resolve_day_vote(votes)
+            memory.ballot(ballot)
             if journal is not None:
                 journal.ballot(state, ballot)
             for vote in sorted(ballot.votes, key=lambda v: players[v.voter_id].name):
@@ -136,18 +155,14 @@ def run_game(config: GameConfig, seed: int, *, journal: Journal | None = None) -
         roster = living()
         actions: list[NightAction] = []
         for pid in roster:
-            action = bots[pid].night(roster, config)
+            snapshot, policy = decision(pid)
+            action = policy.night(list(snapshot.targets), config)
             if action is not None:
                 actions.append(action)
         night = game.resolve_night(actions)
         if journal is not None:
             journal.night(state, actions, night)
-        for action in actions:
-            bot = bots[action.actor_id]
-            if bot.role == Role.DOCTOR:
-                bot.previous_guard = action.target_id
-        for clue in night.investigations:
-            bots[clue.detective_id].clues[clue.target_id] = clue.is_mafia
+        memory.night(actions, night)
         announce(night.public.eliminated_id)
         if state.is_finished:
             break

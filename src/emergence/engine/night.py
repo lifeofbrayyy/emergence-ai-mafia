@@ -55,7 +55,7 @@ def plan_night(
     checks: dict[str, str] = {}
     for action in actions:
         if not isinstance(action, NightAction):
-            raise ValueError("Expected NightAction.")
+            raise TypeError("Expected NightAction.")
         actor, target = action.actor_id, action.target_id
         if not isinstance(actor, str) or actor not in required or actor in seen:
             raise ValueError("Unknown, ineligible or duplicate night actor.")
