@@ -53,6 +53,7 @@ class Journal:
             "status": "incomplete",
         }
         save(directory / "manifest.json", self.manifest)
+        self.usage: dict[str, object] = {}
 
     def emit(
         self,
@@ -156,13 +157,14 @@ class Journal:
             "cycle": state.cycle,
             "result": result,
         }
-        metrics = {
+        metrics: dict[str, object] = {
             "result": result,
             "cycles": state.cycle,
             "survivors": len(state.living_players),
             "api_calls": 0,
             "cost_usd": 0,
         }
+        metrics.update(self.usage)
         save(self.directory / "metrics.json", metrics)
         self.manifest.update(
             status="complete",

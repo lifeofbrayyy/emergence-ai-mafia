@@ -85,6 +85,7 @@ def run_game(
     *,
     journal: Journal | None = None,
     observe: Callable[[Observation], None] | None = None,
+    override: Callable[[Observation], tuple[bool, str | None]] | None = None,
 ) -> Report:
     game = build_game(config, seed)
     state = game.state
@@ -137,7 +138,12 @@ def run_game(
             votes: list[Vote] = []
             for voter in living():
                 snapshot, policy = decision(voter)
-                votes.append(policy.vote(list(snapshot.targets)))
+                handled, target_id = override(snapshot) if override is not None else (False, None)
+                votes.append(
+                    Vote(snapshot.actor, target_id)
+                    if handled
+                    else policy.vote(list(snapshot.targets))
+                )
             ballot = game.resolve_day_vote(votes)
             memory.ballot(ballot)
             if journal is not None:
@@ -156,7 +162,12 @@ def run_game(
         actions: list[NightAction] = []
         for pid in roster:
             snapshot, policy = decision(pid)
-            action = policy.night(list(snapshot.targets), config)
+            handled, target_id = override(snapshot) if override is not None else (False, None)
+            action = (
+                NightAction(snapshot.actor, target_id)
+                if handled
+                else policy.night(list(snapshot.targets), config)
+            )
             if action is not None:
                 actions.append(action)
         night = game.resolve_night(actions)
